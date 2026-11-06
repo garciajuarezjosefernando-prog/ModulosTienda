@@ -14,6 +14,11 @@ namespace ModulosTienda.Controllers
         {
             _configuration = configuration;
         }
+
+        public IActionResult Reportes()
+        {
+            return View();
+        }
         public IActionResult ReporteVentas(DateTime? fechaI, DateTime? fechaF, string buscar)
         {
             List<ConsultaProductoVenta> lista = new List<ConsultaProductoVenta>();

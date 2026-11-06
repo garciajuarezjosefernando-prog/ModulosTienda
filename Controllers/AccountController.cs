@@ -67,7 +67,7 @@ namespace ModulosTienda.Controllers
                 }
             }
 
-            ViewBag.Error = "Usuario incorrecto";
+            TempData["Error"] = "Usuario o contraseña incorrectos. Verifica tus datos e intenta nuevamente.";
 
             return View();
         }

@@ -189,8 +189,9 @@ if(item.existencia <= item.minimo)
 </td>
 <td>
     <button
-       class="btn btn-dark btn-sm"
-        onclick="eliminarProducto('${item.product}')">
+        class="btn btn-dark btn-sm"
+        onclick="eliminarProducto('${item.product}')"
+        ${Number(item.existencia) === 0 ? '' : 'disabled'}>
         <span style="color:red;">❌</span>
     </button>
 </td>

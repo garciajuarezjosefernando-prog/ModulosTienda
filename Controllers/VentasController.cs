@@ -459,7 +459,8 @@ WHERE idVenta = @idVenta";
 
                 return Json(new
                 {
-                    ok = true
+                    ok = true,
+                    idVenta = idVenta
                 });
             }
             catch(Exception ex)

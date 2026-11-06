@@ -354,7 +354,7 @@ function agregarProducto(nombre, precio, detalle)
             precio: precio,
 
            subTotal: precio,
-            total: precio * 1.16
+            total: precio
         });
     }
 
@@ -400,12 +400,7 @@ function guardarNota(esPago = false){
         document.getElementById(
         "folio"
         ).value;
-    let subtotalSinIva =
-    total / 1.16;
-
-let iva =
-    total - subtotalSinIva;
-
+    
 let venta = {
 
     idVenta: folio,
@@ -415,10 +410,7 @@ let venta = {
         estatus:
         esPago ? "PA" : "AC",
     subTotal:
-        subtotalSinIva,
-
-    iva:
-        iva,
+        total,
 
     cantidadTotl:
         total,
@@ -445,7 +437,13 @@ let venta = {
 
         if(data.ok)
         {
-            alert("Nota guardada correctamente");
+                        if(data.idVenta != null && Number(data.idVenta) > 0)
+            {
+                document.getElementById("folio").value = data.idVenta;
+                idVentaEditar = String(data.idVenta);
+            }
+
+            alert("Nota guardada correctamente. Folio: " + data.idVenta);
         }
         else
         {
@@ -627,13 +625,13 @@ if(texto.trim() == ""){
                 <tr>
                     <td>${p.detalle}</td>
                     
-                   <td>$${(p.precio * 1.16).toFixed(2)}</td>
+                   <td>$${Number(p.precio).toFixed(2)}</td>
 
                     <td>
                         <button onclick="
                             agregarProducto(
                                 '${p.product}',
-                                '${(p.precio * 1.16).toFixed(2)}',
+                                '${Number(p.precio).toFixed(2)}',
                                 '${p.detalle ?? ""}'
                             )"
                                 class="btn btn-primary">

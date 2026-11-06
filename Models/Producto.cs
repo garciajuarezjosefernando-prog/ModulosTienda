@@ -16,5 +16,6 @@ namespace ModulosTienda.Models
         public int Existencia { get; set; }
         public int PorComision { get; set; }
         public bool Estatus { get; set; }
+        //public decimal Costo { get; set; }
     }
 }
