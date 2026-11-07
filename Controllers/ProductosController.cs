@@ -119,9 +119,9 @@ namespace ModulosTienda.Controllers
 
                 // ✅ Insertar
                 string queryInsert = @"INSERT INTO Productos
-        (producto, descripcion, UM, precio, maximoAlm, minimoAlm, porComision, costo)
+        (producto, descripcion, UM, precio, maximoAlm, minimoAlm, porComision, costo, existencia)
         VALUES
-        (@producto, @descripcion, @UM, @precio, @maximoAlm, @minimoAlm, @porComision, @costo)";
+        (@producto, @descripcion, @UM, @precio, @maximoAlm, @minimoAlm, @porComision, @costo, @existencia)";
 
                 using (MySqlCommand cmd = new MySqlCommand(queryInsert, conn))
                 {
@@ -132,9 +132,8 @@ namespace ModulosTienda.Controllers
                     cmd.Parameters.AddWithValue("@maximoAlm", model.maximoAlm);
                     cmd.Parameters.AddWithValue("@minimoAlm", model.minimoAlm);
                     cmd.Parameters.AddWithValue("@porComision", model.porComision);
+                    cmd.Parameters.AddWithValue("@existencia", 0);
                     cmd.Parameters.AddWithValue("@costo", model.costo);
-
-
                     cmd.ExecuteNonQuery();
                 }
             }

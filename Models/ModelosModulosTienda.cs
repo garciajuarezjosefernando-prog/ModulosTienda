@@ -26,6 +26,7 @@ namespace ModulosTienda.Models
         public decimal porComision { get; set; }
         public bool activo { get; set; }
         public decimal costo { get; set; }
+        
 
     }
 

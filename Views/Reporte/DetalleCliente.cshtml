@@ -1,0 +1,68 @@
+@model List<ModulosTienda.Models.DetalleVentaSTRUC>
+
+@{
+    ViewData["Title"] = "Detalle Cliente";
+    var idVenta = ViewBag.IdVenta;
+}
+
+<div class="container mt-4 mb-3">
+    <a asp-action="ReporteClientes" asp-route-FechaDesde="@Context.Request.Query["FechaDesde"]" asp-route-FechaHasta="@Context.Request.Query["FechaHasta"]" asp-route-Cliente="@Context.Request.Query["Cliente"]" asp-route-Usuario="@Context.Request.Query["Usuario"]" class="btn text-white" style="background: linear-gradient(180deg, #d51cf0 0%, #4b005c 100%); border-radius: 10px; padding: 10px 18px; font-weight: 600;">
+        <i class="bi bi-arrow-left"></i> Regresar
+    </a>
+</div>
+
+<div class="container mt-4">
+    <div class="card shadow-sm">
+        <div class="card-header text-white" style="background: linear-gradient(180deg, #d51cf0 0%, #4b005c 100%);">
+            <h3 class="mb-0">Detalle de nota de venta</h3>
+        </div>
+
+        <div class="card-body">
+            <div class="mb-3">
+                <strong>Folio de nota:</strong> @idVenta
+            </div>
+
+            @if (Model == null || !Model.Any())
+            {
+                <div class="alert alert-info">No se encontraron productos para esta nota.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Producto</th>
+                                <th>Descripción</th>
+                                <th class="text-end">Cantidad</th>
+                                <th class="text-end">Precio unitario</th>
+                                <th class="text-end">Importe</th>
+                                <th>Usuario</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model)
+                            {
+                                <tr>
+                                    <td>@item.Producto</td>
+                                    <td>@item.Descripcion</td>
+                                    <td class="text-end">@item.Cantidad</td>
+                                    <td class="text-end">@item.PrecioVenta.ToString("C2")</td>
+                                    <td class="text-end">@item.Total.ToString("C2")</td>
+                                    <td>@item.UsuarioVenta</td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr class="table-light">
+                                <th colspan="4" class="text-end">Total de la nota:</th>
+                                <th class="text-end">@Model.Sum(x => x.Total).ToString("C2")</th>
+                                <th></th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>

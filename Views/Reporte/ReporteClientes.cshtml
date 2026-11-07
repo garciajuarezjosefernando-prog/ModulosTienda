@@ -1,0 +1,228 @@
+@{
+    ViewData["Title"] = "Reporte de clientes y ventas";
+}
+
+<style>
+    .reporte-clientes-container {
+        background: #fff;
+        border: 1px solid #dee2e6;
+        border-radius: 1rem;
+        padding: 0;
+        box-shadow: 0 5px 18px rgba(83, 46, 130, .08);
+        max-width: 100%;
+    }
+
+    .card-header {
+        border-top-left-radius: 1rem !important;
+        border-top-right-radius: 1rem !important;
+        padding: 1.1rem 1.5rem;
+    }
+
+    .reporte-clientes-filtros {
+        background: #fff;
+        border: 1px solid #e9ecef;
+        border-radius: 0.7rem;
+        padding: 1.25rem 1.5rem 1.2rem 1.5rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .reporte-clientes-filtros label {
+        color: #212529;
+        font-weight: 600;
+        margin-bottom: 6px;
+    }
+
+    .reporte-clientes-filtros .form-control,
+    .reporte-clientes-filtros .form-select {
+        border-color: #dee2e6;
+        border-radius: .5rem;
+        background: #fff;
+    }
+
+    .reporte-clientes-filtros .form-control:focus,
+    .reporte-clientes-filtros .form-select:focus {
+        border-color: #a964c7;
+        box-shadow: 0 0 0 .2rem rgba(204,39,245,.12);
+    }
+
+    .btn-reporte-buscar {
+        background: linear-gradient(180deg,#CC27F5,#3A0344);
+        color: #fff;
+        border: none;
+        border-radius: 0.5rem;
+        padding: 9px 24px;
+        font-weight: 600;
+        transition: background 0.2s;
+    }
+    .btn-reporte-buscar:hover, .btn-reporte-buscar:focus {
+        background: linear-gradient(180deg,#a51fcd,#2a0231);
+        color: #fff;
+    }
+
+    .reporte-clientes-tabla-contenedor {
+        background: #fff;
+        border: 1px solid #e9ecef;
+        border-radius: 0.7rem;
+        padding: 1.1rem 1.2rem 1rem 1.2rem;
+        overflow-x: auto;
+        margin-bottom: 0;
+    }
+
+    .reporte-clientes-tabla thead th {
+        background: #f8f9fa;
+        color: #222;
+        font-weight: bold;
+        white-space: nowrap;
+        vertical-align: middle;
+    }
+
+    .reporte-clientes-tabla tbody td,
+    .reporte-clientes-tabla tfoot td {
+        vertical-align: middle;
+        white-space: nowrap;
+    }
+
+    .reporte-clientes-tabla tbody tr:hover {
+        background-color: #f3f0fa;
+    }
+
+    .reporte-clientes-tabla tfoot {
+        background: #f8f9fa;
+        color: #222;
+        font-weight: 700;
+    }
+
+    .btn-consultar-nota {
+        color: #fff;
+        background: linear-gradient(180deg,#CC27F5,#3A0344);
+        border: none;
+        border-radius: 7px;
+        padding: 5px 10px;
+        transition: background 0.2s;
+    }
+    .btn-consultar-nota:hover, .btn-consultar-nota:focus {
+        color: #fff;
+        background: linear-gradient(180deg,#a51fcd,#2a0231);
+    }
+</style>
+
+<div class="container-fluid py-3">
+    <div class="mb-3">
+        <a href="@Url.Action("Reportes", "Reporte")" class="btn btn-secondary" style="background:linear-gradient(180deg,#CC27F5,#3A0344);border:none;color:white;">
+            ⬅ Regresar
+        </a>
+    </div>
+    <div class="reporte-clientes-container card shadow">
+        <div class="card-header text-white" style="background:linear-gradient(180deg,#CC27F5,#3A0344);">
+            <h3 class="mb-0"><i class="bi bi-people-fill me-2"></i>Consulta clientes / ventas</h3>
+        </div>
+        <form asp-action="ReporteClientes" method="get" class="reporte-clientes-filtros">
+            <div class="row g-3 align-items-end">
+                <div class="col-12 col-md-3 col-lg-2">
+                    <label for="FechaDesde">Fecha desde *</label>
+                    <input type="date" id="FechaDesde" name="FechaDesde" class="form-control"
+                           value="@(Context.Request.Query["FechaDesde"].ToString().Length > 0 ? Context.Request.Query["FechaDesde"].ToString() : DateTime.Today.ToString("yyyy-MM-dd"))" required />
+                </div>
+                <div class="col-12 col-md-3 col-lg-2">
+                    <label for="FechaHasta">Fecha hasta</label>
+                    <input type="date" id="FechaHasta" name="FechaHasta" class="form-control"
+                           value="@(Context.Request.Query["FechaHasta"].ToString())" />
+                </div>
+                <div class="col-12 col-md-6 col-lg-3">
+                    <label for="Cliente">Cliente</label>
+                    <input type="text" id="Cliente" name="Cliente" class="form-control"
+                           placeholder="*TODOS*" value="@Context.Request.Query["Cliente"]" />
+                </div>
+                <div class="col-12 col-md-6 col-lg-3">
+                    <label for="Usuario">Usuario / Vendedor</label>
+                    <input type="text" id="Usuario" name="Usuario" class="form-control"
+                           placeholder="*TODOS*" value="@Context.Request.Query["Usuario"]" />
+                </div>
+                <div class="col-12 col-md-6 col-lg-2">
+                    <button type="submit" class="btn btn-reporte-buscar w-100">
+                        <i class="bi bi-search me-1"></i>Buscar
+                    </button>
+                </div>
+            </div>
+            <small class="text-muted d-block mt-2">La fecha desde es obligatoria. Si no especificas cliente o vendedor, se consideran todos.</small>
+        </form>
+
+        <div class="reporte-clientes-tabla-contenedor">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover reporte-clientes-tabla mb-0">
+                    <thead>
+                        <tr>
+                            <th>Folio Nota</th>
+                            <th>Cliente</th>
+                            <th>Usuario / Vendedor</th>
+                            <th class="text-end">Importe / Vta</th>
+                            <th class="text-end">Comisión</th>
+                            <th class="text-end">Importe Neto</th>
+                            <th class="text-center">Detalle</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model != null && Model.Count > 0)
+                        {
+                            foreach (var item in Model)
+                            {
+                                <tr>
+                                    <td>@item.FolioNota</td>
+                                    <td>@item.Cliente</td>
+                                    <td>@item.Usuario</td>
+                                    <td class="text-end">@item.ImporteVenta.ToString("C2")</td>
+                                    <td class="text-end">@item.Comision.ToString("C2")</td>
+                                    <td class="text-end">@item.ImporteNeto.ToString("C2")</td>
+                                    <td class="text-center">
+                                        <a asp-action="DetalleCliente" asp-route-idVenta="@item.IdVenta" asp-route-FechaDesde="@Context.Request.Query["FechaDesde"]" asp-route-FechaHasta="@Context.Request.Query["FechaHasta"]" asp-route-Cliente="@Context.Request.Query["Cliente"]" asp-route-Usuario="@Context.Request.Query["Usuario"]" class="btn btn-consultar-nota" title="Consultar detalle de nota">
+                                            <i class="bi bi-search"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="7" class="text-center text-muted py-4">
+                                    No hay registros para mostrar. Selecciona los filtros y presiona Buscar.
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="3" class="text-end">Totales</td>
+                            <td class="text-end">@(ViewBag.TotalVentas == null ? "—" : Convert.ToDecimal(ViewBag.TotalVentas).ToString("C2"))</td>
+                            <td class="text-end">@(ViewBag.TotalComision == null ? "—" : Convert.ToDecimal(ViewBag.TotalComision).ToString("C2"))</td>
+                            <td class="text-end">@(ViewBag.TotalNeto == null ? "—" : Convert.ToDecimal(ViewBag.TotalNeto).ToString("C2"))</td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Evita que la fecha hasta sea anterior a la fecha desde.
+        const fechaDesde = document.getElementById('FechaDesde');
+        const fechaHasta = document.getElementById('FechaHasta');
+
+        // Después de buscar, deshabilita Fecha Hasta si se envió una fecha.
+        const parametros = new URLSearchParams(window.location.search);
+        if (fechaHasta && parametros.has('FechaHasta') && parametros.get('FechaHasta')) {
+            fechaHasta.disabled = true;
+        }
+
+        function actualizarFechaMinima() {
+            if (fechaDesde && fechaHasta) {
+                fechaHasta.min = fechaDesde.value;
+            }
+        }
+
+        actualizarFechaMinima();
+    </script>
+}
