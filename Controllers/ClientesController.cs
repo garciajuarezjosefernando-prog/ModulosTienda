@@ -38,40 +38,35 @@ namespace ModulosTienda.Controllers
                 // 🔍 Validar duplicado RFC o Email
                 string queryValidar = @"SELECT COUNT(*) 
                                    FROM Clientes 
-                                   WHERE RFC = @RFC OR email = @email";
+                                   WHERE NOMBRE = @NOMBRE";
 
                 using (MySqlCommand cmd = new MySqlCommand(queryValidar, conn))
                 {
-                    cmd.Parameters.AddWithValue("@RFC", model.RFC);
-                    cmd.Parameters.AddWithValue("@email", model.email);
+                    cmd.Parameters.AddWithValue("@nombre", model.nombre);
 
                     int existe = Convert.ToInt32(cmd.ExecuteScalar());
 
                     if (existe > 0)
                     {
-                        TempData["Error"] = "⚠️ El RFC o el correo ya están registrados.";
+                        TempData["Error"] = "⚠️ El Nombre ya esta registrado.";
                         return RedirectToAction("CrearCliente");
                     }
                 }
 
                 // ✅ Insertar cliente
                 string queryInsert = @"INSERT INTO Clientes
-            (nombre, RFC, tipoCliente, telefono, email, direccion, ciudad, estado, cp, pais, fechaRegistro)
+            (nombre, tipoCliente, RFC, telefono, email, direccion, ciudad, estado, cp, pais, fechaRegistro)
             VALUES
-            (@nombre, @RFC, @tipoCliente, @telefono, @email, @direccion, @ciudad, @estado, @cp, @pais, NOW())";
+            (@nombre, @tipoCliente, 'N/A', @telefono, 'N/A', @direccion, @ciudad, @estado, 'N/A', 'N/A', NOW())";
 
                 using (MySqlCommand cmd = new MySqlCommand(queryInsert, conn))
                 {
                     cmd.Parameters.AddWithValue("@nombre", model.nombre);
-                    cmd.Parameters.AddWithValue("@RFC", model.RFC);
                     cmd.Parameters.AddWithValue("@tipoCliente", model.tipoCliente);
                     cmd.Parameters.AddWithValue("@telefono", model.telefono);
-                    cmd.Parameters.AddWithValue("@email", model.email);
                     cmd.Parameters.AddWithValue("@direccion", model.direccion);
                     cmd.Parameters.AddWithValue("@ciudad", model.ciudad);
                     cmd.Parameters.AddWithValue("@estado", model.estado);
-                    cmd.Parameters.AddWithValue("@cp", model.cp);
-                    cmd.Parameters.AddWithValue("@pais", model.pais);
                     cmd.Parameters.AddWithValue("@activo", true);
 
                     cmd.ExecuteNonQuery();
@@ -93,12 +88,9 @@ namespace ModulosTienda.Controllers
                         nombre=@nombre,
                         tipoCliente=@tipoCliente,
                         telefono=@telefono,
-                        email=@email,
                         direccion=@direccion,
                         ciudad=@ciudad,
                         estado=@estado,
-                        cp=@cp,
-                        pais=@pais,
                         activo=@activo
                         WHERE idCliente=@id";
 
@@ -108,12 +100,9 @@ namespace ModulosTienda.Controllers
                     cmd.Parameters.AddWithValue("@nombre", model.nombre);
                     cmd.Parameters.AddWithValue("@tipoCliente", model.tipoCliente);
                     cmd.Parameters.AddWithValue("@telefono", model.telefono);
-                    cmd.Parameters.AddWithValue("@email", model.email);
                     cmd.Parameters.AddWithValue("@direccion", model.direccion);
                     cmd.Parameters.AddWithValue("@ciudad", model.ciudad);
                     cmd.Parameters.AddWithValue("@estado", model.estado);
-                    cmd.Parameters.AddWithValue("@cp", model.cp);
-                    cmd.Parameters.AddWithValue("@pais", model.pais);
                     cmd.Parameters.AddWithValue("@activo", model.activo);
 
                     cmd.ExecuteNonQuery();
@@ -144,8 +133,6 @@ namespace ModulosTienda.Controllers
                         {
                             idCliente = Convert.ToInt32(reader["idCliente"]),
                             nombre = reader["nombre"].ToString(),
-                            RFC = reader["RFC"].ToString(),
-                            email = reader["email"].ToString(),
                             activo = Convert.ToBoolean(reader["activo"])
                         });
                     }
@@ -175,15 +162,11 @@ namespace ModulosTienda.Controllers
                     {
                         model.idCliente = Convert.ToInt32(reader["idCliente"]);
                         model.nombre = reader["nombre"].ToString();
-                        model.RFC = reader["RFC"].ToString();
                         model.tipoCliente = reader["tipoCliente"].ToString();
                         model.telefono = reader["telefono"].ToString();
-                        model.email = reader["email"].ToString();
                         model.direccion = reader["direccion"].ToString();
                         model.ciudad = reader["ciudad"].ToString();
                         model.estado = reader["estado"].ToString();
-                        model.cp = reader["cp"].ToString();
-                        model.pais = reader["pais"].ToString();
                         model.activo = Convert.ToBoolean( reader["activo"]);
                     }
                 }

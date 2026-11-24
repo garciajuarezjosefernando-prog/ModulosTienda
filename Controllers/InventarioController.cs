@@ -265,9 +265,7 @@ public JsonResult BuscarProductosInventario(
 
             WHERE activo = 1
 
-            ORDER BY descripcion
-
-            LIMIT 50";
+            ORDER BY descripcion";
         }
 
         MySqlCommand cmd =
@@ -401,9 +399,7 @@ public JsonResult ObtenerProductos()
 
         WHERE activo = 1
 
-        ORDER BY descripcion
-
-        LIMIT 50";
+        ORDER BY descripcion";
 
         MySqlCommand cmd =
             new MySqlCommand(
