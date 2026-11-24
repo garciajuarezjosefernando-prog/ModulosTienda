@@ -97,7 +97,7 @@
             try
             {
                 int idVenta = 0;
-
+bool descontarInventario = false;
     if(venta.IdVenta > 0)
     {
 
@@ -124,6 +124,17 @@ WHERE idVenta = @idVenta";
             cmdEstatus.ExecuteScalar()
             ?.ToString() ?? "";
 
+            // Si la nota ya estaba pagada, no permitir modificarla
+            if (estatusAnterior == "PA")
+            {
+                throw new Exception("La nota ya está pagada y no se puede modificar.");
+            }
+            // Si la nota pasa de abierta a pagada, descontar inventario
+            if (venta.Estatus == "PA")
+            {
+                descontarInventario = true;
+            }
+
         string updateVenta =
         @"UPDATE Ventas SET
 
@@ -134,8 +145,6 @@ WHERE idVenta = @idVenta";
             Estatus = @Estatus,
             UsuarioCierra = @UsuarioCierra,
             FechaCierre = @FechaCierre
-            
-
         WHERE idVenta = @idVenta";
 
         MySqlCommand cmdUpdate =
@@ -252,7 +261,6 @@ WHERE idVenta = @idVenta";
             "@idCliente",
             venta.IdCliente
         );
-
         cmdVenta.Parameters.AddWithValue(
             "@subTotal",
             venta.SubTotal
@@ -301,6 +309,10 @@ WHERE idVenta = @idVenta";
             Convert.ToInt32(
                 cmdVenta.ExecuteScalar()
             );
+            if (venta.Estatus == "PA")
+            {
+                descontarInventario = true;
+            }
     }
 
 
@@ -309,23 +321,26 @@ WHERE idVenta = @idVenta";
         try
         {
             string queryDetalle =
-            @"INSERT INTO VentaDetalle
-            ( idVenta,
-            producto,
-            cantidad,
-            total,
-            precioVentas,
-            usuarioVenta
-            )
-
-            VALUES
-
-            ( @idVenta,
-        @producto,
-        @cantidad,
-        @total,
-        @precioVentas,
-        @usuarioVenta)";
+                @"INSERT INTO VentaDetalle
+                (
+                    idVenta,
+                    producto,
+                    cantidad,
+                    total,
+                    precioVentas,
+                    usuarioVenta,
+                    Formula
+                )
+                VALUES
+                (
+                    @idVenta,
+                    @producto,
+                    @cantidad,
+                    @total,
+                    @precioVentas,
+                    @usuarioVenta,
+                    @Formula
+                )";
 
             MySqlCommand cmdDetalle =
                 new MySqlCommand(
@@ -368,7 +383,11 @@ WHERE idVenta = @idVenta";
             cmdDetalle.Parameters.AddWithValue(
             "@usuarioVenta",
             HttpContext.Session.GetString("usuario")
-    );
+            );
+            cmdDetalle.Parameters.AddWithValue(
+                "@Formula",
+                p.Formula ?? ""
+            );
 
             cmdDetalle.ExecuteNonQuery();
         }
@@ -377,90 +396,113 @@ WHERE idVenta = @idVenta";
             throw;
         }
     }
-    bool descontarInventario = false;
+if (descontarInventario)
 
-        if(venta.Estatus == "PA")
-        {
-            if(venta.IdVenta == 0)
-            {
-                descontarInventario = true;
-            }
-        }
-        if(descontarInventario)
 {
-    // VALIDAR EXISTENCIAS
+    // Primero validar que exista suficiente inventario
 
-    foreach(var p in venta.productos)
+    foreach (var p in venta.productos)
 
     {
 
-        string queryExistencia =
-        @"SELECT existencia
-          FROM Productos
-          WHERE producto = @producto";
+        string queryInv = @"
 
-        MySqlCommand cmdExistencia =
-            new MySqlCommand(
-                queryExistencia,
-                conn,
-                trans
-            );
-        cmdExistencia.Parameters.AddWithValue(
-            "@producto",
-            p.Producto
-        );
-        int existenciaActual =
-            Convert.ToInt32(
-                cmdExistencia.ExecuteScalar()
-            );
-        if(existenciaActual < p.Cantidad)
+            SELECT existencia
+
+            FROM Productos
+
+            WHERE producto = @producto
+
+            FOR UPDATE";
+
+        MySqlCommand cmdInv = new MySqlCommand(queryInv, conn, trans);
+
+        cmdInv.Parameters.AddWithValue("@producto", p.Producto);
+
+        object resultado = cmdInv.ExecuteScalar();
+
+        if (resultado == null || resultado == DBNull.Value)
+
         {
+
             throw new Exception(
-                "Inventario insuficiente para: "
-                + p.Producto
+
+                "No se encontró el producto: " + p.Producto
+
             );
+
         }
-    }
 
-    // DESCONTAR INVENTARIO
-    foreach(var p in venta.productos)
-    {
-        string queryInventario =
-        @"UPDATE Productos
+        decimal existencia = Convert.ToDecimal(resultado);
 
-        SET existencia =
-            existencia - @cantidad
+        if (existencia < p.Cantidad)
 
-        WHERE producto =
-            @producto";
+        {
 
-        MySqlCommand cmdInv =
-            new MySqlCommand(
-                queryInventario,
-                conn,
-                trans
+            throw new Exception(
+
+                "Inventario insuficiente para el producto: " +
+
+                p.Producto +
+
+                ". Existencia actual: " + existencia
+
             );
 
-        cmdInv.Parameters.AddWithValue(
-            "@cantidad",
-            p.Cantidad
-        );
+        }
 
-        cmdInv.Parameters.AddWithValue(
-            "@producto",
-            p.Producto
-        );
-
-        cmdInv.ExecuteNonQuery();
     }
-}
 
+    // Descontar las cantidades del inventario
+
+    foreach (var p in venta.productos)
+
+    {
+
+        string updateInv = @"
+
+            UPDATE Productos
+
+            SET existencia = existencia - @cantidad
+
+            WHERE producto = @producto
+
+            AND existencia >= @cantidad";
+
+        MySqlCommand cmdInv = new MySqlCommand(updateInv, conn, trans);
+
+        cmdInv.Parameters.AddWithValue("@cantidad", p.Cantidad);
+
+        cmdInv.Parameters.AddWithValue("@producto", p.Producto);
+
+        int afectados = cmdInv.ExecuteNonQuery();
+
+        if (afectados == 0)
+
+        {
+
+            throw new Exception(
+
+                "No se pudo descontar el inventario del producto: " +
+
+                p.Producto
+
+            );
+
+        }
+
+    }
+
+}
                 trans.Commit();
 
                 return Json(new
                 {
                     ok = true,
-                    idVenta = idVenta
+                    idVenta = idVenta,
+                    mensaje = venta.Estatus == "PA"
+                        ? "Nota cobrada correctamente. La nota ha quedado cerrada y ya no se puede modificar."
+                        : "Nota guardada correctamente."
                 });
             }
             catch(Exception ex)
@@ -963,7 +1005,6 @@ WHERE idVenta = @idVenta";
                 c.nombre,
                 v.cantidadTotl,
                 v.Estatus
-
             FROM Ventas v
 
             INNER JOIN clientes c
@@ -1000,7 +1041,6 @@ WHERE idVenta = @idVenta";
 
                 estatus =
                     reader["Estatus"]
-
                 };
             }
 
@@ -1011,13 +1051,12 @@ WHERE idVenta = @idVenta";
 
             string q2 =
             @"SELECT
-
                 vd.producto,
                 p.descripcion,
                 vd.cantidad,
                 vd.precioVentas,
-                vd.total
-
+                vd.total,
+                vd.Formula
             FROM VentaDetalle vd
 
             LEFT JOIN Productos p
@@ -1046,12 +1085,14 @@ WHERE idVenta = @idVenta";
                         r2["descripcion"],
                     cantidad =
                         r2["cantidad"],
-
                     precio =
                         r2["precioVentas"],
-
                     total =
-                        r2["total"]
+                        r2["total"],
+                        formula =
+                    r2["Formula"] == DBNull.Value
+                    ? ""
+                    : r2["Formula"].ToString()
                 });
             }
 

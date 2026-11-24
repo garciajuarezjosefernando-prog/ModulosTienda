@@ -8,6 +8,7 @@ namespace ModulosTienda.Models
 
         public decimal Total { get; set; }
         public decimal Precio { get; set; }
+        public string? Formula { get; set; }
     }
     public class ReporteClienteVenta
     {

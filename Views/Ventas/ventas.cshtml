@@ -133,27 +133,15 @@ background: linear-gradient(
                         background:#10B5F5;
                         color:white;
                     ">
-
                     <tr>
-
                         <th>Producto</th>
                         <th>Detalle</th>
-                        <th width="120">
-                            Cantidad
-                        </th>
-
-                        <th width="120">
-                            Precio
-                        </th>
-
-                        <th width="140">
-                            Subtotal
-                        </th>
-
+                        <th width="100">Cantidad</th>
+                        <th width="120">Precio</th>
+                        <th width="120">Subtotal</th>
+                        <th width="300">Fórmula</th>
                         <th width="120">Eliminar Producto</th>
-
                     </tr>
-
                 </thead>
 
                 <tbody id="nota">
@@ -161,7 +149,6 @@ background: linear-gradient(
                 </tbody>
 
             </table>
-
             <div class="row mt-4">
 
                 <div class="col-md-8">
@@ -293,7 +280,7 @@ function cargarVenta()
 
         idClienteSeleccionado =
             data.venta.idCliente;
-
+    
         productosVenta = [];
 
         data.detalle.forEach(p => {
@@ -309,7 +296,9 @@ function cargarVenta()
                     Number(p.precio) /
                     Number(p.cantidad),
                 total:
-                    Number(p.total)
+                    Number(p.total),
+                formula:
+                    p.formula || ""
             });
         });
 
@@ -346,15 +335,13 @@ function agregarProducto(nombre, precio, detalle)
         productosVenta.push({
 
             producto: nombre,
-
             detalle: detalle,
-        
             cantidad: 1,
-
             precio: precio,
+            subTotal: precio,
+            total: precio,
+            formula: ""
 
-           subTotal: precio,
-            total: precio
         });
     }
 
@@ -364,9 +351,9 @@ function agregarProducto(nombre, precio, detalle)
 function bloquearPantalla()
 {
     document
-    .querySelectorAll(
-        "button,input"
-    )
+   .querySelectorAll(
+    "button,input,textarea"
+)
 
     .forEach(x => {
 
@@ -437,25 +424,28 @@ let venta = {
 
         if(data.ok)
         {
-                        if(data.idVenta != null && Number(data.idVenta) > 0)
+                 if(data.idVenta != null && Number(data.idVenta) > 0)
             {
                 document.getElementById("folio").value = data.idVenta;
                 idVentaEditar = String(data.idVenta);
             }
 
-            alert("Nota guardada correctamente. Folio: " + data.idVenta);
-        }
-        else
-        {
-            alert(data.mensaje);
-        }
-
-    })
+            if(esPago)
+            {
+                notaCerrada = true;
+                bloquearPantalla();
+                alert(data.mensaje);
+            }
+            else
+            {
+                alert(data.mensaje);
+            }
+            }
+            })
 
     .catch(error => {
 
         alert(error);
-
     });
 }
 function actualizarNota()
@@ -475,7 +465,6 @@ function actualizarNota()
 
         html += `
         <tr>
-
             <td>
                 ${p.producto}
             </td>
@@ -483,7 +472,6 @@ function actualizarNota()
                 ${p.detalle || ''}
             </td>
             <td>
-
                 <input
                     type="number"
                     ${notaCerrada ? "disabled" : ""}
@@ -496,11 +484,9 @@ function actualizarNota()
                             this.value
                         )
                     ">
-
             </td>
 
-           <td>
-
+            <td>
                 <input
                     type="number"
                     ${notaCerrada ? "disabled" : ""}
@@ -515,13 +501,24 @@ function actualizarNota()
                         )
                     ">
             </td>
-
             <td>
                 $${subtotal.toFixed(2)}
             </td>
 
             <td>
-
+                <textarea
+                    class="form-control"
+                    rows="2"
+                    ${notaCerrada ? "disabled" : ""}
+                    placeholder="Escribir fórmula..."
+                    oninput="
+                        cambiarFormula(
+                            ${index},
+                            this.value
+                        )
+                    ">${p.formula || ''}</textarea>
+            </td>
+            <td>
                 <button
                     class="btn btn-danger btn-sm"
                     ${notaCerrada ? "disabled" : ""}
@@ -532,9 +529,7 @@ function actualizarNota()
                     ">
                     ❌
                 </button>
-
             </td>
-
         </tr>
         `;
     });
@@ -575,6 +570,10 @@ function cambiarPrecio(index, precio)
         precio;
 
     actualizarNota();
+}
+function cambiarFormula(index, formula)
+{
+    productosVenta[index].formula = formula;
 }
 function eliminarProducto(nombre)
 {
