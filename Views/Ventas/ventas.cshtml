@@ -422,25 +422,28 @@ let venta = {
 
     .then(data => {
 
-        if(data.ok)
-        {
-                 if(data.idVenta != null && Number(data.idVenta) > 0)
-            {
-                document.getElementById("folio").value = data.idVenta;
-                idVentaEditar = String(data.idVenta);
-            }
-
-            if(esPago)
-            {
-                notaCerrada = true;
-                bloquearPantalla();
-                alert(data.mensaje);
-            }
-            else
-            {
-                alert(data.mensaje);
-            }
-            }
+              if(!data.ok)
+                    {
+                        alert(data.mensaje || "No fue posible guardar la nota.");
+                        return;
+                    }
+                    if(data.idVenta != null && Number(data.idVenta) > 0)
+                    {
+                        document.getElementById("folio").value = data.idVenta;
+                        idVentaEditar = String(data.idVenta);
+                    }
+                    if(esPago)
+                    {
+                        notaCerrada = true;
+                        bloquearPantalla();
+                    }
+                    let mensaje = data.mensaje || "Operación realizada correctamente.";
+                    if(esPago && Array.isArray(data.alertasInventario) && data.alertasInventario.length > 0)
+                    {
+                        mensaje += "\n\n⚠️ ALERTA DE INVENTARIO:\n" +
+                            data.alertasInventario.map(alerta => "• " + alerta).join("\n");
+                    }
+                    alert(mensaje);
             })
 
     .catch(error => {

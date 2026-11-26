@@ -97,7 +97,8 @@
             try
             {
                 int idVenta = 0;
-bool descontarInventario = false;
+                bool descontarInventario = false;
+                List<string> alertasInventario = new List<string>();
     if(venta.IdVenta > 0)
     {
 
@@ -397,102 +398,165 @@ WHERE idVenta = @idVenta";
         }
     }
 if (descontarInventario)
-
 {
-    // Primero validar que exista suficiente inventario
+    // Agrupar productos repetidos para validar
+    // la cantidad total que se pretende vender.
 
-    foreach (var p in venta.productos)
+    var productosAgrupados = venta.productos
+        .GroupBy(p => p.Producto)
+        .Select(g => new
+        {
+            Producto = g.Key,
+            Cantidad = g.Sum(x => x.Cantidad)
+        })
+        .OrderBy(p => p.Producto)
+        .ToList();
 
+
+    // Almacenar información del inventario.
+
+    var inventario = new List<(
+        string Producto,
+        string Descripcion,
+        decimal Existencia,
+        decimal Minimo,
+        decimal Cantidad
+    )>();
+
+
+    List<string> productosSinStock = new List<string>();
+
+
+    // PRIMERA ETAPA: VALIDAR TODOS LOS PRODUCTOS.
+
+    foreach (var p in productosAgrupados)
     {
-
         string queryInv = @"
-
-            SELECT existencia
-
+            SELECT
+                producto,
+                descripcion,
+                existencia,
+                minimoAlm
             FROM Productos
-
             WHERE producto = @producto
-
             FOR UPDATE";
 
-        MySqlCommand cmdInv = new MySqlCommand(queryInv, conn, trans);
+        MySqlCommand cmdInv =
+            new MySqlCommand(queryInv, conn, trans);
 
-        cmdInv.Parameters.AddWithValue("@producto", p.Producto);
+        cmdInv.Parameters.AddWithValue(
+            "@producto",
+            p.Producto
+        );
 
-        object resultado = cmdInv.ExecuteScalar();
-
-        if (resultado == null || resultado == DBNull.Value)
-
+        using (MySqlDataReader reader = cmdInv.ExecuteReader())
         {
+            if (!reader.Read())
+            {
+                productosSinStock.Add(
+                    "Producto " + p.Producto +
+                    ": no existe en el inventario."
+                );
 
-            throw new Exception(
+                continue;
+            }
 
-                "No se encontró el producto: " + p.Producto
+            string descripcion =
+                reader["descripcion"].ToString() ?? "";
 
-            );
+            decimal existencia =
+                Convert.ToDecimal(reader["existencia"]);
 
+            decimal minimo =
+                Convert.ToDecimal(reader["minimoAlm"]);
+
+            inventario.Add((
+                p.Producto,
+                descripcion,
+                existencia,
+                minimo,
+                p.Cantidad
+            ));
+
+            if (existencia < p.Cantidad)
+            {
+                productosSinStock.Add(
+                    descripcion +
+                    " (" + p.Producto + ")" +
+                    ": solicitados " + p.Cantidad +
+                    ", disponibles " + existencia
+                );
+            }
         }
-
-        decimal existencia = Convert.ToDecimal(resultado);
-
-        if (existencia < p.Cantidad)
-
-        {
-
-            throw new Exception(
-
-                "Inventario insuficiente para el producto: " +
-
-                p.Producto +
-
-                ". Existencia actual: " + existencia
-
-            );
-
-        }
-
     }
 
-    // Descontar las cantidades del inventario
 
-    foreach (var p in venta.productos)
+    // SI EXISTE ALGÚN FALTANTE, CANCELAR EL COBRO.
 
+    if (productosSinStock.Count > 0)
     {
+        throw new Exception(
+            "NO SE PUEDE COBRAR LA NOTA.\n\n" +
+            "Los siguientes productos no tienen " +
+            "existencias suficientes:\n\n" +
+            string.Join("\n", productosSinStock)
+        );
+    }
 
+
+    // SEGUNDA ETAPA: DESCONTAR INVENTARIO.
+
+    foreach (var p in inventario)
+    {
         string updateInv = @"
-
             UPDATE Productos
-
             SET existencia = existencia - @cantidad
-
             WHERE producto = @producto
-
             AND existencia >= @cantidad";
 
-        MySqlCommand cmdInv = new MySqlCommand(updateInv, conn, trans);
+        MySqlCommand cmdInv =
+            new MySqlCommand(updateInv, conn, trans);
 
-        cmdInv.Parameters.AddWithValue("@cantidad", p.Cantidad);
+        cmdInv.Parameters.AddWithValue(
+            "@cantidad",
+            p.Cantidad
+        );
 
-        cmdInv.Parameters.AddWithValue("@producto", p.Producto);
+        cmdInv.Parameters.AddWithValue(
+            "@producto",
+            p.Producto
+        );
 
         int afectados = cmdInv.ExecuteNonQuery();
 
         if (afectados == 0)
-
         {
-
             throw new Exception(
-
-                "No se pudo descontar el inventario del producto: " +
-
-                p.Producto
-
+                "No se pudo descontar el inventario de: " +
+                p.Descripcion
             );
-
         }
 
-    }
 
+        // CALCULAR EXISTENCIA DESPUÉS DE LA VENTA.
+
+        decimal existenciaFinal =
+            p.Existencia - p.Cantidad;
+
+
+        // ALERTAR SI QUEDA POR DEBAJO DEL MÍNIMO.
+
+        if (existenciaFinal < p.Minimo)
+        {
+            alertasInventario.Add(
+                p.Descripcion +
+                ": existencia actual " +
+                existenciaFinal +
+                ", mínimo de almacén " +
+                p.Minimo
+            );
+        }
+    }
 }
                 trans.Commit();
 
@@ -502,7 +566,8 @@ if (descontarInventario)
                     idVenta = idVenta,
                     mensaje = venta.Estatus == "PA"
                         ? "Nota cobrada correctamente. La nota ha quedado cerrada y ya no se puede modificar."
-                        : "Nota guardada correctamente."
+                        : "Nota guardada correctamente.",
+                    alertasInventario = alertasInventario
                 });
             }
             catch(Exception ex)
