@@ -316,7 +316,54 @@ WHERE idVenta = @idVenta";
             }
     }
 
+// VALIDAR QUE TODOS LOS PRODUCTOS ESTÉN ACTIVOS
 
+foreach (var p in venta.productos)
+{
+    string queryEstatusProducto = @"
+        SELECT activo, descripcion
+        FROM Productos
+        WHERE producto = @producto";
+
+    MySqlCommand cmdEstatusProducto =
+        new MySqlCommand(
+            queryEstatusProducto,
+            conn,
+            trans
+        );
+
+    cmdEstatusProducto.Parameters.AddWithValue(
+        "@producto",
+        p.Producto
+    );
+
+    using (MySqlDataReader readerProducto =
+        cmdEstatusProducto.ExecuteReader())
+    {
+        if (!readerProducto.Read())
+        {
+            throw new Exception(
+                "El producto con ID " + p.Producto +
+                " no existe en el inventario."
+            );
+        }
+
+        int estatusProducto =
+            Convert.ToInt32(readerProducto["activo"]);
+
+        string nombreProducto =
+            readerProducto["descripcion"]?.ToString() ?? "";
+
+        if (estatusProducto == 0)
+        {
+            throw new Exception(
+                "EL PRODUCTO SE ENCUENTRA INACTIVO:\n\n" +
+                "ID: " + p.Producto + "\n" +
+                "Producto: " + nombreProducto
+            );
+        }
+    }
+}
                 foreach(var p in venta.productos)
     {
         try
@@ -435,6 +482,7 @@ if (descontarInventario)
             SELECT
                 producto,
                 descripcion,
+                UM,
                 existencia,
                 minimoAlm
             FROM Productos
@@ -461,6 +509,16 @@ if (descontarInventario)
                 continue;
             }
 
+            
+            // IDENTIFICAR SI ES PRODUCTO O SERVICIO
+
+            string um =
+                reader["UM"]?.ToString()?.Trim().ToUpper() ?? "";
+            // SI ES SERVICIO, OMITIR VALIDACIONES DE INVENTARIO
+            if (um == "SV")
+            {
+                continue;
+            }
             string descripcion =
                 reader["descripcion"].ToString() ?? "";
 
