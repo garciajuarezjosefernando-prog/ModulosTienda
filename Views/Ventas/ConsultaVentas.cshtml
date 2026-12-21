@@ -20,10 +20,18 @@
 
                 <h3>NOTAS DE VENTA</h3>
 
-                <h4>
-                    @Context.Session.GetString("nombre")
-                </h4>
-
+                <a href="/Home/Index"
+                    class="btn text-white"
+                    style="
+                        background: linear-gradient(
+                            180deg,
+                            #CC27F5,
+                            #3A0344
+                        );
+                        border: none;
+                    ">
+                        ⬅ Regresar
+                        </a>
             </div>
 
         </div>
@@ -102,24 +110,35 @@
 
 window.onload = function ()
 {
+    const parametros = new URLSearchParams(window.location.search);
+    const limpiar = parametros.get("limpiar") === "1";
+
+    if (limpiar) {
+        localStorage.removeItem("ventasFiltradas");
+
+        // Quita ?limpiar=1 de la URL después de procesarlo.
+        window.history.replaceState(
+            {},
+            document.title,
+            window.location.pathname
+        );
+
+        cargarVentas();
+        return;
+    }
+
     let ventasGuardadas =
-        localStorage.getItem(
-            "ventasFiltradas"
-        );
+        localStorage.getItem("ventasFiltradas");
 
-    if(ventasGuardadas)
-    {
-        let data =
-            JSON.parse(
-                ventasGuardadas
-            );
+    if (ventasGuardadas) {
+        try {
+            let data = JSON.parse(ventasGuardadas);
+            mostrarVentas(data);
+        } catch (error) {
+            console.error("No se pudieron cargar las ventas guardadas:", error);
+        }
 
-        mostrarVentas(data);
-
-        localStorage.removeItem(
-            "ventasFiltradas"
-        );
-
+        localStorage.removeItem("ventasFiltradas");
         return;
     }
 

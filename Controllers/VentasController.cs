@@ -200,24 +200,6 @@ WHERE idVenta = @idVenta";
         cmdUpdate.ExecuteNonQuery();
 
         idVenta = venta.IdVenta;
-
-        string borrarDetalle =
-        @"DELETE FROM VentaDetalle
-        WHERE TRIM(idVenta)=@idVenta";
-
-        MySqlCommand cmdDelete =
-            new MySqlCommand(
-                borrarDetalle,
-                conn,
-                trans
-            );
-
-        cmdDelete.Parameters.AddWithValue(
-            "@idVenta",
-            idVenta.ToString()
-        );
-
-        cmdDelete.ExecuteNonQuery();
     }
     else
     {
@@ -368,27 +350,32 @@ foreach (var p in venta.productos)
     {
         try
         {
-            string queryDetalle =
-                @"INSERT INTO VentaDetalle
-                (
-                    idVenta,
-                    producto,
-                    cantidad,
-                    total,
-                    precioVentas,
-                    usuarioVenta,
-                    Formula
-                )
-                VALUES
-                (
-                    @idVenta,
-                    @producto,
-                    @cantidad,
-                    @total,
-                    @precioVentas,
-                    @usuarioVenta,
-                    @Formula
-                )";
+            string queryDetalle = @"
+    INSERT INTO VentaDetalle
+    (
+        idVenta,
+        producto,
+        cantidad,
+        total,
+        precioVentas,
+        usuarioVenta,
+        Formula
+    )
+    VALUES
+    (
+        @idVenta,
+        @producto,
+        @cantidad,
+        @total,
+        @precioVentas,
+        @usuarioVenta,
+        @Formula
+    )
+    ON DUPLICATE KEY UPDATE
+        cantidad = VALUES(cantidad),
+        total = VALUES(total),
+        precioVentas = VALUES(precioVentas),
+        Formula = VALUES(Formula)";
 
             MySqlCommand cmdDetalle =
                 new MySqlCommand(
