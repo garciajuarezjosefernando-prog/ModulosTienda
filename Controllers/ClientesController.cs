@@ -113,18 +113,26 @@ namespace ModulosTienda.Controllers
             return RedirectToAction("EditarCliente", new { id = model.idCliente });
         }
 
-        public IActionResult ListadoClientes()
+        public IActionResult ListadoClientes(string buscar)
         {
             List<Cliente> lista = new List<Cliente>();
+
+            // Se regresa el texto a la vista para que permanezca en el buscador
+            ViewBag.Buscar = buscar;
 
             using (MySqlConnection conn = new MySqlConnection(_configuration.GetConnectionString("MySqlConnection")))
             {
                 conn.Open();
 
-                string query = "SELECT * FROM Clientes";
+                string query = @"SELECT * FROM Clientes
+                         WHERE nombre LIKE @buscar
+                         OR RFC LIKE @buscar
+                         OR telefono LIKE @buscar";
 
                 using (MySqlCommand cmd = new MySqlCommand(query, conn))
                 {
+                    cmd.Parameters.AddWithValue("@buscar", "%" + (buscar ?? "").Trim() + "%");
+
                     var reader = cmd.ExecuteReader();
 
                     while (reader.Read())
@@ -167,7 +175,7 @@ namespace ModulosTienda.Controllers
                         model.direccion = reader["direccion"].ToString();
                         model.ciudad = reader["ciudad"].ToString();
                         model.estado = reader["estado"].ToString();
-                        model.activo = Convert.ToBoolean( reader["activo"]);
+                        model.activo = Convert.ToBoolean(reader["activo"]);
                     }
                 }
             }

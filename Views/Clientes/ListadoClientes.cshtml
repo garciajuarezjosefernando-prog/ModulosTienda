@@ -1,12 +1,12 @@
 ﻿@model IEnumerable<Cliente>
 
 <button type="button" class="btn btn-secondary" style=" background:
-                linear-gradient(
-                180deg,
-                #CC27F5,
-                #3A0344
-                );
-                border:none;"
+    linear-gradient(
+    180deg,
+    #CC27F5,
+    #3A0344
+    );
+    border:none;"
         onclick="confirmarSalida('@Url.Action("Clientes", "Clientes")')">
     ⬅ Regresar
 </button>
@@ -15,13 +15,13 @@
 
     <div class="card-header text-white"
          style="
-                background:
-                linear-gradient(
-                    180deg,
-                    #CC27F5,
-                    #3A0344
-                );
-             ">
+        background:
+        linear-gradient(
+        180deg,
+        #CC27F5,
+        #3A0344
+        );
+        ">
 
         <div class="d-flex justify-content-between">
 
@@ -33,6 +33,25 @@
 
     </div>
 </div>
+
+
+<form method="get" asp-action="ListadoClientes" asp-controller="Clientes">
+    <input type="text" name="buscar" value="@ViewBag.Buscar" class="form-control" placeholder="Buscar por nombre, RFC o teléfono..." />
+
+    <div class="col-md-2">
+        <button type="submit" class="btn btn-primary" style=" background:
+            linear-gradient(
+            180deg,
+            #CC27F5,
+            #3A0344
+            );
+            border:none;">
+            Buscar
+        </button>
+
+    </div>
+
+</form>
 
 
 <table class="table table-bordered">
@@ -72,7 +91,8 @@
     let formularioModificado = false;
 
     // Detectar cambios en cualquier input del formulario
-    document.querySelectorAll("input").forEach(input => {
+    // (se excluye el buscador para que escribir una búsqueda no cuente como cambio sin guardar)
+    document.querySelectorAll("input:not([name='buscar'])").forEach(input => {
         input.addEventListener("change", () => {
             formularioModificado = true;
         });
