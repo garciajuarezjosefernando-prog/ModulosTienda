@@ -359,7 +359,8 @@ foreach (var p in venta.productos)
         total,
         precioVentas,
         usuarioVenta,
-        Formula
+        Formula,
+        stsComision
     )
     VALUES
     (
@@ -369,7 +370,8 @@ foreach (var p in venta.productos)
         @total,
         @precioVentas,
         @usuarioVenta,
-        @Formula
+        @Formula,
+        'PE'
     )
     ON DUPLICATE KEY UPDATE
         cantidad = VALUES(cantidad),

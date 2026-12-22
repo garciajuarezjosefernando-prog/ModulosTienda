@@ -42,49 +42,47 @@ namespace ModulosTienda.Controllers
                 string query =
                 @"SELECT
 
-                vd.producto,
-                p.descripcion,
-                vd.cantidad,
-                vd.precioVentas,
-                v.FechaCierre,
-                p.porComision,
+                    vd.producto,
+                    p.descripcion,
+                    vd.cantidad,
+                    vd.precioVentas,
+                    COALESCE(v.FechaCierre, v.fechaModif) AS FechaComision,
+                    p.porComision,
 
-                (
-                    vd.precioVentas *
-                    (p.porComision / 100)
-                ) AS comision,
+                    (
+                        vd.precioVentas *
+                        (p.porComision / 100)
+                    ) AS comision,
 
-                vd.stsComision
+                    vd.stsComision
 
-                FROM VentaDetalle vd
+                    FROM VentaDetalle vd
 
-                INNER JOIN Productos p
-                    ON p.producto = vd.producto
+                    INNER JOIN Productos p
+                        ON p.producto = vd.producto
 
-               INNER JOIN Ventas v
-                ON TRIM(vd.idVenta) = CAST(v.idVenta AS CHAR)
+                    INNER JOIN Ventas v
+                        ON TRIM(vd.idVenta) = CAST(v.idVenta AS CHAR)
 
-                WHERE
+                    WHERE
 
-                vd.usuarioVenta = @usuario
+                    vd.usuarioVenta = @usuario
 
-                AND TRIM(v.Estatus) = 'PA'
+                    AND
+                    (
+                        LENGTH(@desde)=0
+                        OR DATE(COALESCE(v.FechaCierre, v.fechaModif)) >=
+                        STR_TO_DATE(@desde,'%Y-%m-%d')
+                    )
 
-                AND
-                (
-                    LENGTH(@desde)=0
-                    OR DATE(v.FechaCierre) >=
-                    STR_TO_DATE(@desde,'%Y-%m-%d')
-                )
+                    AND
+                    (
+                        LENGTH(@hasta)=0
+                        OR DATE(COALESCE(v.FechaCierre, v.fechaModif)) <=
+                        STR_TO_DATE(@hasta,'%Y-%m-%d')
+                    )
 
-                AND
-                (
-                    LENGTH(@hasta)=0
-                    OR DATE(v.FechaCierre) <=
-                    STR_TO_DATE(@hasta,'%Y-%m-%d')
-                )
-
-                ORDER BY v.FechaCierre DESC";
+                    ORDER BY FechaComision DESC";
 
                 MySqlCommand cmd =
                     new MySqlCommand(
@@ -128,7 +126,7 @@ namespace ModulosTienda.Controllers
 
                         fechaVenta =
                         Convert.ToDateTime(
-                            reader["FechaCierre"]
+                            reader["FechaComision"]
                         ).ToString("dd/MM/yyyy"),
 
                         porcentaje =

@@ -32,7 +32,10 @@
         decimal importe = Model.Sum(x => x.ImporteNeto);
         decimal comision = Model.Sum(x => x.Comision);
     }
-    <form method="get" asp-action="ReporteVentas" asp-controller="Reporte">
+    <form id="formReporteVentas"
+      method="get"
+      asp-action="ReporteVentas"
+      asp-controller="Reporte">
        
 
         <table class="table table-bordered table-striped">
@@ -130,17 +133,37 @@
                 <td></td>
             </tr>
         </tfoot>
-
-        
-
     </table>
-    
-
-    
-
-   
-
-       
-
-   
 </div>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const formulario = document.getElementById("formReporteVentas");
+
+        if (!formulario) return;
+
+        formulario.addEventListener("submit", function (event) {
+
+            const fechaInicial = document.getElementById("fechaI").value;
+            const fechaFinal = document.getElementById("fechaF").value;
+
+            const producto = formulario.querySelector('input[name="buscar"]').value.trim();
+
+            // Debe existir fecha inicial o producto
+            if (fechaInicial === "" && producto === "") {
+                event.preventDefault();
+                alert("Debe seleccionar una fecha inicial o ingresar un producto.");
+                return;
+            }
+
+            // Validar rango únicamente cuando hay fecha final
+            if (fechaFinal !== "" && fechaInicial !== "" && fechaInicial > fechaFinal) {
+                event.preventDefault();
+                alert("La fecha inicial no puede ser mayor que la fecha final.");
+                return;
+            }
+
+        });
+
+    });
+</script>

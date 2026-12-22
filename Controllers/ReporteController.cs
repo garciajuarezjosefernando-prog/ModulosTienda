@@ -109,9 +109,10 @@ namespace ModulosTienda.Controllers
         {
             List<ConsultaProductoVenta> lista = new List<ConsultaProductoVenta>();
 
-            if (fechaI == null && string.IsNullOrEmpty(buscar))
+            if (fechaI == null && string.IsNullOrWhiteSpace(buscar))
             {
-                TempData["Mensaje"] = "Debe capturar una fecha inicial o un producto.";
+                TempData["MensajeReporteVentas"] =
+                    "Debe capturar una fecha inicial o un producto.";
                 return View(lista);
             }
 
