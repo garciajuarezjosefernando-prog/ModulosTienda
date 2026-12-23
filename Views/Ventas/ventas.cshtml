@@ -321,6 +321,7 @@ window.onload = function ()
     }
 }
 
+
 function agregarProducto(nombre, precio, detalle)
 {
     precio = Number(precio);
@@ -354,7 +355,17 @@ function agregarProducto(nombre, precio, detalle)
     }
 
     actualizarNota();
+
+    // Limpiar búsqueda de productos
+    document.getElementById("buscar").value = "";
+
+    // Limpiar resultados de búsqueda
+    document.getElementById("resultados").innerHTML = "";
+
+    // Dejar el cursor listo para buscar otro producto
+    document.getElementById("buscar").focus();
 }
+
 
 function bloquearPantalla()
 {
